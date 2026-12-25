@@ -1,6 +1,10 @@
 """
-Autonomous End-to-End Clipping Pipeline.
-Combines Audio Extraction -> Whisper Transcription -> Groq AI Hook Detection -> Video Rendering.
+Autonomous End-to-End Viral Video Clipping Pipeline.
+Combines:
+  1. Audio Extraction & 1080p/4K Video Downloading
+  2. Whisper Speech-to-Text with word-level timestamps
+  3. Google Gemini (Free) / Groq AI viral hook & effect intelligence
+  4. Alex Hormozi animated captions, cinematic blurred background framing & FFmpeg rendering
 """
 
 import json
@@ -11,7 +15,7 @@ from typing import Callable, Optional
 from .config import Config, default_config
 from .audio import download_audio, transcribe_audio, save_srt, sanitize_filename
 from .ai import find_viral_clips
-from .video import cut_clip
+from .video import cut_clip, download_source_video
 
 
 @dataclass
@@ -52,10 +56,11 @@ def run_pipeline(
 
     try:
         # Step 2: Transcribe audio with Whisper (15% - 40%)
-        notify(f"Transcribing audio with Whisper ({cfg.whisper_model})…", 0.15)
+        notify(f"Transcribing audio with Whisper ({cfg.whisper_model}) + word timestamps…", 0.15)
         segments = transcribe_audio(
             audio_path=audio_path,
             model_name=cfg.whisper_model,
+            gemini_api_key=cfg.gemini_api_key,
             progress_callback=lambda m: notify(m, 0.25),
         )
 
@@ -68,18 +73,24 @@ def run_pipeline(
         result.transcript_srt = srt_path
         notify(f"Saved subtitle transcript: {srt_path.name}", 0.40)
 
-        # Step 3: AI Viral Hook Detection via Groq (40% - 60%)
-        notify("Analyzing transcript with Groq AI for viral hooks…", 0.45)
-        if not cfg.has_valid_groq_key:
+        # Step 3: AI Viral Hook & Effect Detection via Gemini or Groq (40% - 60%)
+        active_provider = cfg.effective_provider
+        active_key = cfg.gemini_api_key if active_provider == "gemini" else cfg.groq_api_key
+        active_model = cfg.gemini_model if active_provider == "gemini" else cfg.groq_model
+
+        if not active_key:
             raise ValueError(
-                "Invalid or missing Groq API Key! Please set GROQ_API_KEY in your .env "
-                "or configure it in Studio Settings."
+                f"Missing API key for {active_provider.upper()}! "
+                "Please configure your free Gemini or Groq API key in Settings."
             )
+
+        notify(f"Analyzing transcript with {active_provider.upper()} AI for viral hooks & effects…", 0.45)
 
         clips = find_viral_clips(
             segments=segments,
-            api_key=cfg.groq_api_key,
-            model=cfg.groq_model,
+            provider=active_provider,
+            api_key=active_key,
+            model=active_model,
             chunk_minutes=cfg.chunk_minutes,
             min_duration=cfg.min_clip_duration,
             max_duration=cfg.max_clip_duration,
@@ -89,43 +100,93 @@ def run_pipeline(
         result.clips = clips
         json_path = cfg.output_dir / f"clips_{sanitize_filename(source)}.json"
         with open(json_path, "w", encoding="utf-8") as f:
-            json.dump({"source": source, "clips": clips}, f, indent=2, ensure_ascii=False)
+            json.dump({
+                "source": source,
+                "provider": active_provider,
+                "model": active_model,
+                "clips": clips
+            }, f, indent=2, ensure_ascii=False)
         result.clip_data_json = json_path
-        notify(f"Discovered {len(clips)} viral hook(s)!", 0.60)
+        notify(f"Discovered {len(clips)} viral hook(s) with AI recommended effects!", 0.60)
 
-        # Step 4: Video Cutting & Framing (60% - 100%)
+        # Step 4: Video Cutting, Animated Hormozi Captions & Rendering (60% - 100%)
         if render_videos and clips:
             total_clips = len(clips)
-            for idx, clip in enumerate(clips, 1):
-                pct_start = 0.60 + (0.38 * ((idx - 1) / total_clips))
-                clip_title = clip.get("title", f"Clip_{idx}")
-                out_name = f"clip_{idx:02d}_{sanitize_filename(clip_title)[:25]}.mp4"
-                out_path = cfg.output_dir / out_name
-
-                notify(f"Rendering clip {idx}/{total_clips}: {clip_title}…", pct_start)
-
-                rendered = cut_clip(
-                    source_file_or_url=source,
-                    start=clip["start"],
-                    end=clip["end"],
-                    output_path=out_path,
-                    aspect_ratio="9:16",
-                    remove_silence=cfg.remove_silence,
-                    silence_min_len=cfg.silence_min_len,
-                    silence_thresh=cfg.silence_thresh,
-                    add_progress_bar=cfg.show_progress_bar,
-                    bar_color=cfg.bar_color,
-                    fade_duration=cfg.fade_duration,
-                    progress_callback=lambda m: notify(f"[{idx}/{total_clips}] {m}", pct_start),
+            
+            # Pre-download full video once if URL to avoid downloading repeatedly per clip
+            cached_source = source
+            is_url = not Path(source).exists()
+            temp_dl = None
+            if is_url:
+                notify("Pre-downloading master high-resolution video stream…", 0.62)
+                temp_dl = download_source_video(
+                    url=source,
+                    output_dir=cfg.cache_dir,
+                    quality=cfg.video_quality,
+                    progress_callback=lambda m: notify(m, 0.64)
                 )
-                result.rendered_files.append(rendered)
-                clip["rendered_path"] = str(rendered)
+                cached_source = str(temp_dl)
 
-            # Update JSON with rendered paths
-            with open(json_path, "w", encoding="utf-8") as f:
-                json.dump({"source": source, "clips": clips}, f, indent=2, ensure_ascii=False)
+            try:
+                for idx, clip in enumerate(clips, 1):
+                    pct_start = 0.65 + (0.33 * ((idx - 1) / total_clips))
+                    clip_title = clip.get("title", f"Clip_{idx}")
+                    out_name = f"clip_{idx:02d}_{sanitize_filename(clip_title)[:25]}.mp4"
+                    out_path = cfg.output_dir / out_name
 
-        notify("✨ Pipeline complete! Clips are ready.", 1.0)
+                    # Use AI recommended effect if set to smart_auto
+                    effect_to_use = (
+                        clip.get("recommended_effect", "punch_zoom")
+                        if cfg.visual_effect == "smart_auto"
+                        else cfg.visual_effect
+                    )
+
+                    notify(
+                        f"Rendering clip {idx}/{total_clips}: {clip_title} (Effect: {effect_to_use})…",
+                        pct_start
+                    )
+
+                    try:
+                        rendered = cut_clip(
+                            source_file_or_url=cached_source,
+                            start=clip["start"],
+                            end=clip["end"],
+                            output_path=out_path,
+                            aspect_ratio="9:16",
+                            layout=cfg.video_layout,
+                            visual_effect=effect_to_use,
+                            caption_style=cfg.caption_style,
+                            font_size=cfg.caption_font_size,
+                            margin_v=cfg.caption_margin_v,
+                            segments=segments,
+                            highlight_keywords=clip.get("caption_highlight_keywords", []),
+                            add_progress_bar=cfg.show_progress_bar,
+                            bar_color_hex="FF3B30",
+                            quality=cfg.video_quality,
+                            progress_callback=lambda m: notify(f"[{idx}/{total_clips}] {m}", pct_start),
+                        )
+                        result.rendered_files.append(rendered)
+                        clip["rendered_path"] = str(rendered)
+                    except Exception as clip_err:
+                        notify(f"⚠️ Clip {idx} skipped: {clip_err}", pct_start)
+
+                # Update JSON with rendered paths
+                with open(json_path, "w", encoding="utf-8") as f:
+                    json.dump({
+                        "source": source,
+                        "provider": active_provider,
+                        "model": active_model,
+                        "clips": clips
+                    }, f, indent=2, ensure_ascii=False)
+
+            finally:
+                if temp_dl and temp_dl.exists():
+                    try:
+                        temp_dl.unlink()
+                    except Exception:
+                        pass
+
+        notify("✨ Pipeline complete! All viral clips are rendered and ready.", 1.0)
         return result
 
     finally:
@@ -135,4 +196,3 @@ def run_pipeline(
                 audio_path.unlink()
             except Exception:
                 pass
-

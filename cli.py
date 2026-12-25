@@ -1,11 +1,17 @@
 """
 Clipo AI — Command Line Interface
 Run full AI viral clipping, precision trimming, transcription, or launch the web studio.
+Supports Google Gemini (Free), Groq, Alex Hormozi captions, and cinematic effects.
 """
 
 import sys
 import argparse
 from pathlib import Path
+
+# Add project root to sys.path
+ROOT_DIR = Path(__file__).resolve().parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 import clipo
 from clipo.config import default_config
@@ -21,7 +27,7 @@ def print_banner():
  | |____| |____ _| |_| |    | |__| |
   \_____|______|_____|_|     \____/ 
                                     
-            AI Viral Shorts Studio
+      AI Viral Shorts Studio • 100% Free Edition
     """
     print(banner)
 
@@ -29,8 +35,11 @@ def print_banner():
 def cmd_auto(args):
     print_banner()
     source = args.source
+    provider = args.provider or default_config.effective_provider
+    default_config.ai_provider = provider
+
     print(f"🎬 Starting Auto-Pilot Viral Clipper on: {source}")
-    print(f"⚙️ Config: Whisper={default_config.whisper_model}, Model={default_config.groq_model}, SilenceRemoval={default_config.remove_silence}")
+    print(f"⚙️ Config: Provider={provider.upper()}, Whisper={default_config.whisper_model}, Captions={default_config.caption_style}, Layout={default_config.video_layout}")
     
     result = clipo.run_pipeline(
         source=source,
@@ -44,6 +53,7 @@ def cmd_auto(args):
     for i, clip in enumerate(result.clips, 1):
         print(f"[{i}] {clip.get('title')} ({clip['start']} -> {clip['end']}) | Viral Score: {clip.get('virality_score', 'N/A')}/100")
         print(f"    Hook: \"{clip.get('hook', '')}\"")
+        print(f"    AI Effect: {clip.get('recommended_effect', 'punch_zoom')} | Mood: {clip.get('visual_mood', 'Viral Punch')}")
         if clip.get("rendered_path"):
             print(f"    File: {clip['rendered_path']}")
         print()
@@ -62,7 +72,7 @@ def cmd_clip(args):
     output = args.output or f"clip_{Path(source).stem}_{start.replace(':', '')}_{end.replace(':', '')}.mp4"
     
     print(f"✂️ Cutting precision clip from: {source}")
-    print(f"⏱️ Range: {start} -> {end} (Aspect Ratio: {args.ratio})")
+    print(f"⏱️ Range: {start} -> {end} (Aspect Ratio: {args.ratio}, Layout: {args.layout})")
     
     out_file = clipo.cut_clip(
         source_file_or_url=source,
@@ -70,8 +80,11 @@ def cmd_clip(args):
         end=end,
         output_path=output,
         aspect_ratio=args.ratio,
-        remove_silence=not args.keep_silence,
+        layout=args.layout,
+        visual_effect=args.effect,
+        caption_style=args.captions,
         add_progress_bar=not args.no_bar,
+        quality=args.quality,
     )
     print(f"\n✅ Clip saved successfully to: {out_file}")
 
@@ -98,13 +111,14 @@ def cmd_ui(args):
 def main():
     parser = argparse.ArgumentParser(
         prog="clipo",
-        description="Clipo AI — Autonomous Viral Shorts & Video Clipping Studio",
+        description="Clipo AI — Autonomous Viral Shorts & Video Clipping Studio (100% Free)",
     )
     subparsers = parser.add_subparsers(dest="command", help="Available sub-commands")
 
     # Command: auto
     p_auto = subparsers.add_parser("auto", help="Autonomous viral hook detection and video rendering")
     p_auto.add_argument("source", help="YouTube URL or local video file path")
+    p_auto.add_argument("--provider", choices=["gemini", "groq"], default="gemini", help="AI provider (default: gemini [Free])")
     p_auto.add_argument("--no-render", action="store_true", help="Analyze & detect hooks only without rendering MP4 clips")
     p_auto.set_defaults(func=cmd_auto)
 
@@ -115,14 +129,17 @@ def main():
     p_clip.add_argument("end", help="End time (e.g. 02:05 or 125)")
     p_clip.add_argument("-o", "--output", help="Output file path (default: auto generated)")
     p_clip.add_argument("--ratio", choices=["9:16", "1:1", "16:9"], default="9:16", help="Target aspect ratio framing")
-    p_clip.add_argument("--keep-silence", action="store_true", help="Disable automatic silence jump cuts")
+    p_clip.add_argument("--layout", choices=["blur_bg", "crop", "original"], default="blur_bg", help="Framing layout")
+    p_clip.add_argument("--effect", choices=["smart_auto", "punch_zoom", "vibrant_contrast", "cinematic_warm", "none"], default="smart_auto", help="Visual effect / grade")
+    p_clip.add_argument("--captions", choices=["hormozi", "neon", "clean", "none"], default="hormozi", help="Subtitle style")
+    p_clip.add_argument("--quality", choices=["highest", "balanced"], default="highest", help="Render quality")
     p_clip.add_argument("--no-bar", action="store_true", help="Disable dynamic bottom progress bar overlay")
     p_clip.set_defaults(func=cmd_clip)
 
     # Command: transcribe
     p_tr = subparsers.add_parser("transcribe", help="Extract audio and generate timestamped SRT transcript")
     p_tr.add_argument("source", help="YouTube URL or local video file path")
-    p_tr.add_argument("-m", "--model", default="base", help="Whisper model (tiny, base, small, medium, large)")
+    p_tr.add_argument("-m", "--model", default="base", help="Whisper model (tiny, base, small, medium)")
     p_tr.add_argument("-o", "--output", help="Output SRT filepath")
     p_tr.set_defaults(func=cmd_transcribe)
 
@@ -141,4 +158,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

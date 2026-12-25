@@ -1,5 +1,5 @@
 """
-get_timestamps.py — scan video audio, find viral clips via Groq AI, save to clip_data.json
+get_timestamps.py — scan video audio, find viral clips via Gemini / Groq AI, save to clip_data.json
 Reads API key securely from .env.
 """
 
@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 from dotenv import load_dotenv
 
-# Add project root to sys.path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
@@ -26,9 +25,12 @@ def main():
         print("No URL or file provided.")
         sys.exit(1)
 
-    api_key = os.getenv("GROQ_API_KEY", default_config.groq_api_key)
-    if not api_key or api_key in ("PASTE_YOUR_KEY_HERE", "your_groq_api_key_here"):
-        print("Error: Please set GROQ_API_KEY in your .env file or environment.")
+    provider = default_config.effective_provider
+    api_key = default_config.gemini_api_key if provider == "gemini" else default_config.groq_api_key
+    model = default_config.gemini_model if provider == "gemini" else default_config.groq_model
+
+    if not api_key or "your_" in api_key:
+        print(f"Error: Please set {provider.upper()}_API_KEY in your .env file or environment.")
         sys.exit(1)
 
     print(f"🎙️ Extracting audio and transcribing from: {url}…")
@@ -42,16 +44,17 @@ def main():
 
         srt_path = ROOT_DIR / "examples" / "full_transcript.srt"
         clipo.save_srt(segments, srt_path)
-        print(f"Saved {srt_path}")
+        print(f"Saved transcript to {srt_path}")
 
-        print("🤖 Evaluating viral hooks with Groq AI (LLaMA 3.3 70B)…")
+        print(f"🤖 Evaluating viral hooks with {provider.upper()} ({model})…")
         clips = clipo.find_viral_clips(
             segments=segments,
+            provider=provider,
             api_key=api_key,
-            model=default_config.groq_model,
+            model=model,
         )
 
-        data = {"url": url, "clips": clips}
+        data = {"url": url, "provider": provider, "model": model, "clips": clips}
         json_path = ROOT_DIR / "examples" / "clip_data.json"
         with open(json_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
@@ -60,6 +63,7 @@ def main():
         for i, c in enumerate(clips, 1):
             print(f"  [{i}] {c.get('title')} ({c['start']} -> {c['end']}) - Score: {c.get('virality_score', 'N/A')}/100")
             print(f"      Hook: \"{c.get('hook', '')}\"")
+            print(f"      Effect: {c.get('recommended_effect', 'punch_zoom')} | Mood: {c.get('visual_mood', 'Viral')}")
 
     finally:
         if audio_path.exists():

@@ -1,5 +1,5 @@
 """
-cut_clips.py — read clip_data.json, cut + crop 9:16, jump cuts, progress bar, audio fades
+cut_clips.py — read clip_data.json, cut + crop 9:16 with animated Hormozi captions & effects
 Uses clipo core engine.
 """
 
@@ -8,7 +8,6 @@ import sys
 import json
 from pathlib import Path
 
-# Add project root to sys.path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
@@ -18,7 +17,6 @@ from clipo.config import default_config
 
 
 def main():
-    # Check current directory and examples directory
     json_path = ROOT_DIR / "examples" / "clip_data.json"
     if not json_path.is_file():
         json_path = ROOT_DIR / "clip_data.json"
@@ -45,8 +43,9 @@ def main():
         end = clip["end"]
         out_name = f"clip_{idx:02d}.mp4"
         out_path = output_dir / out_name
+        effect = clip.get("recommended_effect", default_config.visual_effect)
 
-        print(f"\n[{idx}/{len(clips)}] Rendering '{title}' ({start} -> {end})...")
+        print(f"\n[{idx}/{len(clips)}] Rendering '{title}' ({start} -> {end}) with effect '{effect}'...")
         try:
             rendered = clipo.cut_clip(
                 source_file_or_url=source,
@@ -54,10 +53,12 @@ def main():
                 end=end,
                 output_path=out_path,
                 aspect_ratio="9:16",
-                remove_silence=default_config.remove_silence,
+                layout=default_config.video_layout,
+                visual_effect=effect,
+                caption_style=default_config.caption_style,
+                highlight_keywords=clip.get("caption_highlight_keywords", []),
                 add_progress_bar=default_config.show_progress_bar,
-                bar_color=default_config.bar_color,
-                fade_duration=default_config.fade_duration,
+                quality=default_config.video_quality,
             )
             print(f"  ✅ Done: {rendered}")
         except Exception as e:

@@ -1,6 +1,7 @@
 """
-Clipo AI — Modern Autonomous Viral Shorts & Video Clipping Studio
-Built with Streamlit, MoviePy, OpenAI Whisper, and Groq LLMs.
+Clipo AI — Autonomous Viral Shorts & Video Clipping Studio
+Powered by Google Gemini (Free Tier), OpenAI Whisper, FFmpeg, and Groq.
+Includes Alex Hormozi animated subtitles, cinematic blurred backgrounds, and hook punch zooms.
 """
 
 import os
@@ -14,7 +15,6 @@ from datetime import datetime
 
 import streamlit as st
 
-# Ensure root directory is in sys.path
 ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
@@ -26,7 +26,7 @@ from clipo.video import cut_clip
 from clipo.pipeline import run_pipeline
 
 # ─────────────────────────────────────────────────────────────────────────────
-# PAGE CONFIG & MODERN CUSTOM THEME
+# PAGE CONFIG & MODERN DARK THEME
 # ─────────────────────────────────────────────────────────────────────────────
 
 st.set_page_config(
@@ -36,7 +36,6 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Custom High-End SaaS Dark Theme Styling
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
@@ -45,94 +44,81 @@ st.markdown("""
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
-    /* Main container styling */
     .block-container {
-        padding-top: 2rem;
+        padding-top: 1.8rem;
         padding-bottom: 3rem;
         max-width: 1300px;
     }
 
-    /* Hero Banner */
     .hero-container {
-        background: linear-gradient(135deg, rgba(30, 27, 75, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%);
-        border: 1px solid rgba(139, 92, 246, 0.25);
+        background: linear-gradient(135deg, rgba(30, 27, 75, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%);
+        border: 1px solid rgba(139, 92, 246, 0.35);
         border-radius: 20px;
-        padding: 28px 36px;
-        margin-bottom: 24px;
+        padding: 24px 32px;
+        margin-bottom: 22px;
         backdrop-filter: blur(12px);
-        box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.2);
+        box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.25);
     }
     .hero-title {
-        font-size: 2.2rem;
+        font-size: 2.1rem;
         font-weight: 800;
         background: linear-gradient(90deg, #FFFFFF 0%, #C4B5FD 50%, #818CF8 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
         display: flex;
         align-items: center;
         gap: 12px;
     }
     .hero-subtitle {
         color: #94A3B8;
-        font-size: 1.05rem;
-        line-height: 1.6;
+        font-size: 1.02rem;
+        line-height: 1.5;
         margin-bottom: 0px;
     }
 
-    /* Metric Badges */
+    /* Badges */
     .badge-pill {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         padding: 4px 12px;
         border-radius: 9999px;
-        font-size: 0.8rem;
-        font-weight: 600;
+        font-size: 0.82rem;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.04em;
     }
     .badge-viral {
-        background: rgba(239, 68, 68, 0.15);
+        background: rgba(239, 68, 68, 0.18);
         color: #F87171;
-        border: 1px solid rgba(239, 68, 68, 0.3);
+        border: 1px solid rgba(239, 68, 68, 0.35);
     }
     .badge-category {
-        background: rgba(139, 92, 246, 0.15);
+        background: rgba(139, 92, 246, 0.18);
         color: #C4B5FD;
-        border: 1px solid rgba(139, 92, 246, 0.3);
+        border: 1px solid rgba(139, 92, 246, 0.35);
     }
     .badge-time {
-        background: rgba(59, 130, 246, 0.15);
+        background: rgba(59, 130, 246, 0.18);
         color: #93C5FD;
-        border: 1px solid rgba(59, 130, 246, 0.3);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .badge-effect {
+        background: rgba(16, 185, 129, 0.18);
+        color: #34D399;
+        border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
-    /* Glassmorphic Cards */
     .glass-card {
-        background: rgba(30, 41, 59, 0.5);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(30, 41, 59, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 16px;
-        padding: 20px;
+        padding: 22px;
         margin-bottom: 18px;
         backdrop-filter: blur(10px);
-        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .glass-card:hover {
-        border-color: rgba(139, 92, 246, 0.4);
-        box-shadow: 0 8px 25px -5px rgba(124, 58, 237, 0.25);
     }
 
-    /* Primary Buttons */
-    .stButton > button {
-        border-radius: 12px;
-        font-weight: 600;
-        padding: 0.55rem 1.4rem;
-        transition: all 0.2s ease;
-        border: none;
-    }
-
-    /* Status Indicator Dot */
     .status-dot {
         height: 10px;
         width: 10px;
@@ -153,62 +139,112 @@ st.markdown("""
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# SIDEBAR — SYSTEM STATUS & CONFIGURATION
+# SIDEBAR — CONTROLS & SPEED PRESETS
 # ─────────────────────────────────────────────────────────────────────────────
 
 with st.sidebar:
     st.markdown("### 🎬 **Clipo AI Studio**")
-    st.caption("Autonomous Viral Shorts Engine • v1.0.0")
+    st.caption("Autonomous Viral Shorts Engine • 100% Free Edition")
     st.divider()
 
-    # System Health Panel
-    st.markdown("#### ⚡ System Status")
-    
-    # 1. Groq Key Check
-    has_groq = default_config.has_valid_groq_key
-    if has_groq:
-        st.markdown('<span class="status-dot status-online"></span> **Groq AI**: Connected', unsafe_allow_html=True)
-        st.caption(f"Model: `{default_config.groq_model}`")
+    # System Status & Provider
+    st.markdown("#### ⚡ AI Engine Provider")
+    provider_choice = st.radio(
+        "Select AI Engine",
+        ["Google Gemini (Free - Recommended)", "Groq Cloud (Free Tier)"],
+        index=0 if default_config.ai_provider == "gemini" else 1,
+        help="Google Gemini offers generous free quota for viral clip detection and creative effect direction."
+    )
+    default_config.ai_provider = "gemini" if "Gemini" in provider_choice else "groq"
+
+    if default_config.ai_provider == "gemini":
+        if default_config.has_valid_gemini_key:
+            st.markdown('<span class="status-dot status-online"></span> **Gemini AI**: Connected', unsafe_allow_html=True)
+            st.caption(f"Model: `{default_config.gemini_model}`")
+        else:
+            st.markdown('<span class="status-dot status-warning"></span> **Gemini AI**: Key Needed', unsafe_allow_html=True)
+            st.caption("Add key in Settings (Free at Google AI Studio)")
     else:
-        st.markdown('<span class="status-dot status-warning"></span> **Groq AI**: Key Needed', unsafe_allow_html=True)
-        st.caption("Add key in Settings or .env")
+        if default_config.has_valid_groq_key:
+            st.markdown('<span class="status-dot status-online"></span> **Groq AI**: Connected', unsafe_allow_html=True)
+            st.caption(f"Model: `{default_config.groq_model}`")
+        else:
+            st.markdown('<span class="status-dot status-warning"></span> **Groq AI**: Key Needed', unsafe_allow_html=True)
+            st.caption("Add key in Settings")
 
-    # 2. Whisper Model
-    st.markdown('<span class="status-dot status-online"></span> **Whisper**: Ready', unsafe_allow_html=True)
-    st.caption(f"Engine: Fast Speech-to-Text ({default_config.whisper_model})")
-
-    # 3. FFmpeg Engine
-    st.markdown('<span class="status-dot status-online"></span> **FFmpeg / MoviePy**: Ready', unsafe_allow_html=True)
-    st.caption("GPU/CPU Accelerated Transcoding")
+    st.markdown('<span class="status-dot status-online"></span> **Whisper STT**: Ready (CPU Int8)', unsafe_allow_html=True)
+    st.markdown('<span class="status-dot status-online"></span> **FFmpeg Acceleration**: 15x Fast Blur', unsafe_allow_html=True)
 
     st.divider()
 
-    # Global Quick Presets
-    st.markdown("#### ⚙️ Quick Defaults")
-    selected_whisper = st.selectbox(
-        "Whisper Size",
-        ["tiny", "base", "small", "medium"],
-        index=["tiny", "base", "small", "medium"].index(default_config.whisper_model) if default_config.whisper_model in ["tiny", "base", "small", "medium"] else 1,
-        help="Larger models improve speech accuracy but take longer to process."
+    # Speed Optimization Presets
+    st.markdown("#### ⚡ Speed & Processing")
+    whisper_options = {
+        "⚡ Tiny (Ultra-Fast ~30s - Recommended)": "tiny",
+        "⚖️ Base (Standard Balance)": "base",
+        "🎯 Small (High Accuracy)": "small"
+    }
+    sel_w = st.selectbox(
+        "Transcription Speed",
+        list(whisper_options.keys()),
+        index=0,
+        help="'Tiny' transcribes a 10-min video in ~30s on CPU without heating your machine."
     )
-    default_config.whisper_model = selected_whisper
+    default_config.whisper_model = whisper_options[sel_w]
 
-    remove_silence_toggle = st.checkbox(
-        "Auto-Trim Silence (Jump Cuts)",
-        value=default_config.remove_silence,
-        help="Automatically removes pauses, coughs, and silent gaps between sentences to skyrocket short-form retention."
-    )
-    default_config.remove_silence = remove_silence_toggle
+    st.divider()
 
-    show_bar_toggle = st.checkbox(
-        "Add Dynamic Progress Bar",
-        value=default_config.show_progress_bar,
-        help="Adds an animated retention progress bar along the bottom of vertical clips."
+    # Video Styling & Effects Defaults
+    st.markdown("#### 🎨 Viral Editing & Captions")
+
+    caption_opts = {
+        "🔥 Alex Hormozi (Bold Yellow/Green Highlight)": "hormozi",
+        "⚡ Cyberpunk Neon Glow": "neon",
+        "⚪ Clean Minimalist": "clean",
+        "❌ None (No Captions)": "none",
+    }
+    sel_caption = st.selectbox(
+        "Captions Style",
+        list(caption_opts.keys()),
+        index=0,
     )
+    default_config.caption_style = caption_opts[sel_caption]
+
+    # Caption Font Size & Position Sliders
+    c_fsize = st.slider("Caption Font Size", 38, 64, 52, help="52pt is large, punchy, and mobile-optimized.")
+    default_config.caption_font_size = c_fsize
+
+    c_mpos = st.slider("Caption Vertical Height (from bottom)", 280, 600, 450, step=20, help="450px places captions right in the sweet spot (lower-third), not cut off at the bottom.")
+    default_config.caption_margin_v = c_mpos
+
+    layout_opts = {
+        "🎬 Cinematic Blur Background (Top Pick)": "blur_bg",
+        "📱 9:16 Full Screen Center Crop": "crop",
+        "🖥️ Original Fit (Letterbox)": "original",
+    }
+    sel_layout = st.selectbox(
+        "9:16 Vertical Layout",
+        list(layout_opts.keys()),
+        index=0,
+    )
+    default_config.video_layout = layout_opts[sel_layout]
+
+    effect_opts = {
+        "🧠 AI Auto-Select (Gemini Decides)": "smart_auto",
+        "💥 Hook Punch Zoom (First 1.8s)": "punch_zoom",
+        "🎨 Vibrant Mobile Contrast": "vibrant_contrast",
+        "🌅 Cinematic Golden Warm": "cinematic_warm",
+        "⚪ Clean Source Colors": "none",
+    }
+    sel_effect = st.selectbox(
+        "Visual Effect & Grade",
+        list(effect_opts.keys()),
+        index=0,
+    )
+    default_config.visual_effect = effect_opts[sel_effect]
+
+    show_bar_toggle = st.checkbox("Include Animated Progress Bar", value=True)
     default_config.show_progress_bar = show_bar_toggle
-
-    st.divider()
-    st.caption("Crafted for creators, editors & tech portfolio showcase. 🚀")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -218,26 +254,26 @@ with st.sidebar:
 st.markdown("""
 <div class="hero-container">
     <div class="hero-title">
-        <span>🎬</span> Clipo AI — Autonomous Shorts Studio
+        <span>🎬</span> Clipo AI — Free Viral Shorts Studio
     </div>
     <div class="hero-subtitle">
-        Transform long-form YouTube videos, podcasts, and recordings into high-converting <b>9:16 vertical shorts, reels, and TikToks</b>.
-        Powered by <b>Whisper Speech-to-Text</b>, <b>Groq LLaMA 3.3 70B</b> hook intelligence, and <b>Smart Jump-Cut Silence Removal</b>.
+        Turn long videos and podcasts into high-retention <b>9:16 vertical shorts, reels, and TikToks</b>.
+        Powered by <b>Google Gemini AI</b>, <b>Large Alex Hormozi Animated Captions</b>, <b>Cinematic Blurred Backgrounds</b>, and <b>Hook Punch Zooms</b>.
     </div>
 </div>
 """, unsafe_allow_html=True)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# MAIN TABS INTERFACE
+# TABS INTERFACE
 # ─────────────────────────────────────────────────────────────────────────────
 
 tab_auto, tab_manual, tab_library, tab_transcripts, tab_settings = st.tabs([
     "🚀 Auto-Pilot Viral Clipper",
     "✂️ Precision Manual Trimmer",
-    "📁 Clip Library & Exports",
+    "📁 Rendered Video Library",
     "📝 Subtitles & Transcripts",
-    "⚙️ Studio Settings",
+    "⚙️ Studio Settings & Free API Keys",
 ])
 
 
@@ -246,48 +282,51 @@ tab_auto, tab_manual, tab_library, tab_transcripts, tab_settings = st.tabs([
 # ═════════════════════════════════════════════════════════════════════════════
 
 with tab_auto:
-    st.markdown("### 🤖 Autonomous Viral Clip Extraction")
-    st.markdown("Paste a YouTube link or specify a local video file. Clipo AI will automatically transcribe speech, evaluate talking points for retention hooks with Groq AI, and render vertical clips with animated progress bars.")
+    st.markdown("### 🤖 Autonomous Multi-Genre Clip Extraction")
+    st.markdown(
+        "Extracts **ALL viral moments** across genres: **Gaming & Funny Laughs (GTA/Podcasts)**, **Curiosity Hooks**, "
+        "**Tutorials & Hacks**, and **WTF Moments** in one scan without asking you to compromise."
+    )
 
     col1, col2 = st.columns([3, 1])
     with col1:
         video_input = st.text_input(
-            "Video Source (YouTube URL or Local File Path)",
-            placeholder="https://www.youtube.com/watch?v=... or C:/Videos/podcast.mp4",
-            help="Enter any YouTube video link or the absolute path to a local MP4 file."
+            "Video Source (YouTube URL or Local MP4 Path)",
+            placeholder="https://www.youtube.com/watch?v=... or C:/Videos/gameplay.mp4",
         )
     with col2:
         st.write("")
         st.write("")
-        sample_btn = st.button("💡 Load Demo URL", help="Loads a popular high-quality tech talk for testing")
+        sample_btn = st.button("💡 Load Demo URL")
         if sample_btn:
-            video_input = "https://www.youtube.com/watch?v=aircAruvnKk"
+            video_input = "https://youtu.be/buNO0FkOcCc"
             st.session_state["demo_url"] = video_input
 
-    # Sample URL persistence
     if "demo_url" in st.session_state and not video_input:
         video_input = st.session_state["demo_url"]
 
-    with st.expander("🛠️ Advanced Extraction Controls", expanded=False):
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            clip_min_sec = st.slider("Min Clip Duration (seconds)", 15, 60, default_config.min_clip_duration)
-            default_config.min_clip_duration = clip_min_sec
-        with c2:
-            clip_max_sec = st.slider("Max Clip Duration (seconds)", 30, 90, default_config.max_clip_duration)
-            default_config.max_clip_duration = clip_max_sec
-        with c3:
-            aspect_choice = st.selectbox("Framing Format", ["9:16 Vertical (Shorts/Reels)", "1:1 Square", "16:9 Landscape"])
-            aspect_map = {"9:16 Vertical (Shorts/Reels)": "9:16", "1:1 Square": "1:1", "16:9 Landscape": "16:9"}
+    col_dur1, col_dur2 = st.columns(2)
+    with col_dur1:
+        clip_min_sec = st.slider("Min Clip Duration (seconds)", 15, 45, default_config.min_clip_duration)
+        default_config.min_clip_duration = clip_min_sec
+    with col_dur2:
+        clip_max_sec = st.slider("Max Clip Duration (seconds)", 30, 90, default_config.max_clip_duration)
+        default_config.max_clip_duration = clip_max_sec
 
     # Start Autonomous Pipeline Button
-    start_auto = st.button("✨ Launch Autonomous AI Clipper", type="primary", use_container_width=True)
+    start_auto = st.button("✨ Launch Autonomous Viral AI Clipper", type="primary", use_container_width=True)
 
     if start_auto:
+        active_prov = default_config.effective_provider
+        has_key = default_config.has_valid_gemini_key if active_prov == "gemini" else default_config.has_valid_groq_key
+
         if not video_input.strip():
             st.error("⚠️ Please provide a valid YouTube URL or local video path.")
-        elif not default_config.has_valid_groq_key:
-            st.error("⚠️ Groq API Key is not set or invalid! Please configure it in the '⚙️ Studio Settings' tab.")
+        elif not has_key:
+            st.error(
+                f"⚠️ {active_prov.upper()} API Key is not configured! "
+                f"Please add your free API key in the '⚙️ Studio Settings & Free API Keys' tab."
+            )
         else:
             progress_bar = st.progress(0.0)
             status_text = st.empty()
@@ -315,10 +354,9 @@ with tab_auto:
                 st.error(f"❌ An error occurred during pipeline execution: {ex}")
                 st.exception(ex)
 
-    # Display Extracted Clips if available
+    # Display Extracted Clips
     current_result = st.session_state.get("last_result", None)
 
-    # If no run this session, check if there's sample clip_data.json
     if not current_result:
         sample_candidates = [Path("examples/clip_data.json"), Path("clip_data.json")]
         for sc in sample_candidates:
@@ -339,34 +377,62 @@ with tab_auto:
 
     if current_result and getattr(current_result, "clips", None):
         st.divider()
-        st.markdown(f"### 🏆 Viral Clips Detected ({len(current_result.clips)})")
+        clips_list = current_result.clips
 
-        for idx, clip in enumerate(current_result.clips, 1):
+        # Category Filter Pills
+        categories_found = sorted(list(set([c.get("category", "General") for c in clips_list])))
+        filter_options = ["🔥 All Clips"] + [f"📌 {cat}" for cat in categories_found]
+
+        c_top1, c_top2 = st.columns([3, 1])
+        with c_top1:
+            selected_filter = st.radio(
+                "Filter by Genre",
+                filter_options,
+                horizontal=True,
+                label_visibility="collapsed",
+            )
+        with c_top2:
+            st.metric("Total Clips Found", f"{len(clips_list)} Clips")
+
+        filtered_clips = clips_list
+        if selected_filter != "🔥 All Clips":
+            target_cat = selected_filter.replace("📌 ", "")
+            filtered_clips = [c for c in clips_list if c.get("category") == target_cat]
+
+        st.write("")
+
+        for idx, clip in enumerate(filtered_clips, 1):
             with st.container():
+                effect_badge = clip.get('recommended_effect', 'punch_zoom').replace('_', ' ').title()
+                cat_name = clip.get('category', 'Insight')
+                mood_badge = clip.get('visual_mood', 'Viral')
                 st.markdown(f"""
                 <div class="glass-card">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <h4 style="margin: 0; font-size: 1.2rem; font-weight: 700; color: #FFFFFF;">
+                        <h4 style="margin: 0; font-size: 1.25rem; font-weight: 700; color: #FFFFFF;">
                             #{idx} {clip.get('title', 'Viral Clip')}
                         </h4>
                         <div>
-                            <span class="badge-pill badge-viral">🔥 {clip.get('virality_score', 85)}% Viral Score</span>
-                            <span class="badge-pill badge-category">📌 {clip.get('category', 'Insight')}</span>
+                            <span class="badge-pill badge-viral">🔥 {clip.get('virality_score', 90)}% Viral</span>
+                            <span class="badge-pill badge-category">📌 {cat_name}</span>
+                            <span class="badge-pill badge-effect">🎬 {effect_badge}</span>
                             <span class="badge-pill badge-time">⏱️ {clip.get('start')} → {clip.get('end')}</span>
                         </div>
                     </div>
                     <div style="font-size: 0.95rem; color: #E2E8F0; margin-bottom: 6px;">
-                        <b>Attention Hook:</b> <i>"{clip.get('hook', 'High retention talking point')}"</i>
+                        <b>Attention Hook:</b> <i>"{clip.get('hook', '')}"</i>
                     </div>
-                    <div style="font-size: 0.85rem; color: #94A3B8; margin-bottom: 12px;">
-                        <b>AI Why-It-Works:</b> {clip.get('summary', 'Compelling explanation that drives viewer engagement.')}
+                    <div style="font-size: 0.85rem; color: #94A3B8; margin-bottom: 8px;">
+                        <b>Why It Works:</b> {clip.get('summary', '')}
+                    </div>
+                    <div style="font-size: 0.82rem; color: #34D399;">
+                        <b>Mood:</b> {mood_badge} • <b>Keywords:</b> {", ".join(clip.get("caption_highlight_keywords", [])) or "Auto-selected"}
                     </div>
                 </div>
                 """, unsafe_allow_html=True)
 
                 col_video, col_text = st.columns([1, 2])
                 with col_video:
-                    # Check if rendered file exists
                     rendered_path = clip.get("rendered_path")
                     if not rendered_path:
                         expected_file = Path("output") / f"clip_{idx:02d}.mp4"
@@ -377,27 +443,33 @@ with tab_auto:
                         st.video(rendered_path)
                         with open(rendered_path, "rb") as vf:
                             st.download_button(
-                                label=f"⬇️ Download Clip #{idx}",
+                                label=f"⬇️ Download Clip #{idx} (MP4)",
                                 data=vf,
                                 file_name=Path(rendered_path).name,
                                 mime="video/mp4",
-                                key=f"dl_clip_{idx}",
+                                key=f"dl_clip_{idx}_{int(time.time())}",
                                 use_container_width=True,
                             )
                     else:
                         st.caption("🎬 Render this clip individually:")
-                        render_this = st.button(f"⚡ Render Clip #{idx}", key=f"render_{idx}")
+                        render_this = st.button(f"⚡ Fast Render Clip #{idx}", key=f"render_{idx}")
                         if render_this:
-                            with st.spinner(f"Rendering Clip #{idx}..."):
-                                out_p = Path("output") / f"clip_{idx:02d}.mp4"
+                            with st.spinner(f"Rendering Clip #{idx} with Hormozi captions & 15x fast blur..."):
+                                out_p = Path("output") / f"clip_{idx:02d}_{int(time.time())}.mp4"
                                 cut_clip(
                                     source_file_or_url=current_result.source,
                                     start=clip["start"],
                                     end=clip["end"],
                                     output_path=out_p,
                                     aspect_ratio="9:16",
-                                    remove_silence=default_config.remove_silence,
+                                    layout=default_config.video_layout,
+                                    visual_effect=clip.get("recommended_effect", default_config.visual_effect),
+                                    caption_style=default_config.caption_style,
+                                    font_size=default_config.caption_font_size,
+                                    margin_v=default_config.caption_margin_v,
+                                    highlight_keywords=clip.get("caption_highlight_keywords", []),
                                     add_progress_bar=default_config.show_progress_bar,
+                                    quality=default_config.video_quality,
                                 )
                                 clip["rendered_path"] = str(out_p)
                                 st.rerun()
@@ -406,8 +478,8 @@ with tab_auto:
                     st.markdown("**Transcript Excerpt:**")
                     st.text_area(
                         label=f"Spoken Text #{idx}",
-                        value=clip.get("text", "No spoken transcript available."),
-                        height=150,
+                        value=clip.get("text", "Spoken transcript excerpt."),
+                        height=160,
                         key=f"txt_{idx}",
                         disabled=True,
                     )
@@ -415,12 +487,12 @@ with tab_auto:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# TAB 2: MANUAL PRECISION TRIMMER
+# TAB 2: PRECISION MANUAL TRIMMER
 # ═════════════════════════════════════════════════════════════════════════════
 
 with tab_manual:
     st.markdown("### ✂️ Precision Manual Video Clipper")
-    st.markdown("Have an exact timestamp you want to isolate? Clip any section with custom framing, dynamic silence removal, and progress bar overlay.")
+    st.markdown("Clip any exact video segment with your selected layout, animated Hormozi captions, and hook punch zoom.")
 
     source_manual = st.text_input(
         "Video Source (URL or Path)",
@@ -430,9 +502,9 @@ with tab_manual:
 
     c_s, c_e, c_ar = st.columns(3)
     with c_s:
-        m_start = st.text_input("Start Timestamp", value="00:01:00", help="Format: HH:MM:SS or MM:SS or seconds")
+        m_start = st.text_input("Start Timestamp", value="00:01:00")
     with c_e:
-        m_end = st.text_input("End Timestamp", value="00:01:45", help="Format: HH:MM:SS or MM:SS or seconds")
+        m_end = st.text_input("End Timestamp", value="00:01:45")
     with c_ar:
         m_ratio = st.selectbox("Aspect Ratio", ["9:16", "1:1", "16:9"], index=0, key="manual_ratio")
 
@@ -444,17 +516,17 @@ with tab_manual:
 
     c_opts1, c_opts2 = st.columns(2)
     with c_opts1:
-        m_silence = st.checkbox("Remove Silent Pauses", value=True, key="m_silence")
+        m_layout = st.selectbox("Framing Layout", ["Cinematic Blur Background", "Direct Center Crop"], key="m_layout")
     with c_opts2:
         m_bar = st.checkbox("Include Animated Progress Bar", value=True, key="m_bar")
 
     if st.button("🚀 Render Custom Clip", type="primary", use_container_width=True):
         if not source_manual:
-            st.error("Please enter a valid source.")
+            st.error("Please enter a valid video source.")
         elif dur <= 0:
             st.error("End timestamp must be strictly greater than start timestamp.")
         else:
-            with st.spinner("Processing precision clip..."):
+            with st.spinner("Processing high-definition precision clip..."):
                 try:
                     out_dir = Path("output")
                     out_dir.mkdir(exist_ok=True)
@@ -467,10 +539,15 @@ with tab_manual:
                         end=m_end,
                         output_path=out_file,
                         aspect_ratio=m_ratio,
-                        remove_silence=m_silence,
+                        layout="blur_bg" if "Blur" in m_layout else "crop",
+                        visual_effect=default_config.visual_effect,
+                        caption_style=default_config.caption_style,
+                        font_size=default_config.caption_font_size,
+                        margin_v=default_config.caption_margin_v,
                         add_progress_bar=m_bar,
+                        quality=default_config.video_quality,
                     )
-                    st.success(f"🎉 Clip rendered successfully!")
+                    st.success("🎉 Clip rendered successfully!")
                     st.video(str(rendered))
 
                     with open(rendered, "rb") as f:
@@ -487,12 +564,12 @@ with tab_manual:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# TAB 3: CLIP LIBRARY & EXPORTS
+# TAB 3: RENDERED VIDEO LIBRARY
 # ═════════════════════════════════════════════════════════════════════════════
 
 with tab_library:
     st.markdown("### 📁 Rendered Video Library")
-    st.markdown("Browse, preview, and download all generated shorts.")
+    st.markdown("Browse, preview, and download all generated vertical clips.")
 
     output_dir = Path("output")
     output_dir.mkdir(exist_ok=True)
@@ -501,7 +578,6 @@ with tab_library:
     if not video_files:
         st.info("No rendered clips in `./output/` yet. Run Auto-Pilot or Manual Trimmer to generate clips!")
     else:
-        # Batch ZIP download
         zip_buffer = BytesIO()
         with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
             for vf in video_files:
@@ -521,7 +597,6 @@ with tab_library:
             )
 
         st.write("")
-        # Display in 2-column grid
         cols = st.columns(2)
         for i, vf in enumerate(video_files):
             col = cols[i % 2]
@@ -551,7 +626,6 @@ with tab_transcripts:
     st.markdown("### 📝 Subtitles & Full Transcripts")
     st.markdown("Inspect Whisper-generated timestamps, search dialogues, and download standard `.srt` subtitle files.")
 
-    # Check for SRT files in output or root
     srt_candidates = list(Path("output").glob("*.srt")) + list(Path(".").glob("*.srt"))
     if not srt_candidates:
         st.info("No transcript `.srt` files found yet. They are automatically produced when running the pipeline.")
@@ -573,8 +647,7 @@ with tab_transcripts:
                 mime="text/plain",
             )
 
-            # Search within transcript
-            search_query = st.text_input("🔍 Search keyword in transcript", placeholder="e.g. AI, revenue, python")
+            search_query = st.text_input("🔍 Search keyword in transcript", placeholder="e.g. tokens, AI, cloud")
             if search_query.strip():
                 matches = [line for line in content.split("\n") if search_query.lower() in line.lower()]
                 st.caption(f"Found {len(matches)} matching lines:")
@@ -586,74 +659,95 @@ with tab_transcripts:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# TAB 5: STUDIO SETTINGS & API KEYS
+# TAB 5: STUDIO SETTINGS & FREE API KEYS
 # ═════════════════════════════════════════════════════════════════════════════
 
 with tab_settings:
-    st.markdown("### ⚙️ Studio Configuration & API Keys")
-    st.markdown("Manage your Groq API credentials, AI models, and clean up temporary caches.")
+    st.markdown("### ⚙️ Studio Configuration & Free AI API Keys")
+    st.markdown("Clipo AI is designed to run 100% free using Google Gemini API or Groq Cloud.")
 
-    # Groq API Key Configuration
-    st.markdown("#### 🔑 Groq API Key")
-    current_key = default_config.groq_api_key
-    masked_key = current_key[:8] + "..." + current_key[-4:] if len(current_key) > 12 else current_key
-
-    new_key = st.text_input(
-        "Groq API Key",
-        value=current_key,
-        type="password",
-        help="Free key available at https://console.groq.com/keys",
+    # 1. Google Gemini (Free)
+    st.markdown("#### 🌟 1. Google Gemini API (Recommended & 100% Free)")
+    st.markdown(
+        "Get your instant free API key at **[Google AI Studio](https://aistudio.google.com/app/apikey)**."
     )
+    current_gemini_key = default_config.gemini_api_key
+    new_gemini_key = st.text_input(
+        "Google Gemini API Key",
+        value=current_gemini_key,
+        type="password",
+        help="Paste your AI Studio key starting with AIzaSy... or AQ...",
+    )
+    col_gem_save, col_gem_test = st.columns(2)
+    with col_gem_save:
+        if st.button("💾 Save Gemini Key to .env"):
+            if new_gemini_key.strip():
+                env_path = ROOT_DIR / ".env"
+                lines = []
+                if env_path.exists():
+                    lines = [l for l in env_path.read_text(encoding="utf-8").splitlines() if not l.startswith("GEMINI_API_KEY=")]
+                lines.insert(0, f"GEMINI_API_KEY={new_gemini_key.strip()}")
+                env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                default_config.gemini_api_key = new_gemini_key.strip()
+                st.success("Gemini API key saved to `.env`!")
+                st.rerun()
 
-    col_save, col_test = st.columns(2)
-    with col_save:
-        if st.button("💾 Save Key to .env"):
-            if new_key.strip():
-                # Update .env
+    with col_gem_test:
+        if st.button("🧪 Test Gemini Connection"):
+            key_to_test = new_gemini_key.strip() or current_gemini_key
+            if not key_to_test:
+                st.error("Please enter a Gemini API Key first.")
+            else:
+                try:
+                    from google import genai
+                    c = genai.Client(api_key=key_to_test, http_options={"api_version": "v1beta"})
+                    r = c.models.generate_content(
+                        model=default_config.gemini_model,
+                        contents="Respond with 'Gemini Connected Successfully!'",
+                    )
+                    st.success(f"Connection verified: {r.text}")
+                except Exception as e:
+                    st.error(f"Gemini test failed: {e}")
+
+    st.divider()
+
+    # 2. Groq Cloud (Free Tier)
+    st.markdown("#### ⚡ 2. Groq Cloud API (Free Tier Alternative)")
+    st.markdown("Get a free key from **[Groq Console](https://console.groq.com/keys)**.")
+    current_groq_key = default_config.groq_api_key
+    new_groq_key = st.text_input(
+        "Groq API Key",
+        value=current_groq_key,
+        type="password",
+    )
+    col_groq_save, col_groq_test = st.columns(2)
+    with col_groq_save:
+        if st.button("💾 Save Groq Key to .env"):
+            if new_groq_key.strip():
                 env_path = ROOT_DIR / ".env"
                 lines = []
                 if env_path.exists():
                     lines = [l for l in env_path.read_text(encoding="utf-8").splitlines() if not l.startswith("GROQ_API_KEY=")]
-                lines.insert(0, f"GROQ_API_KEY={new_key.strip()}")
+                lines.insert(0, f"GROQ_API_KEY={new_groq_key.strip()}")
                 env_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-                default_config.groq_api_key = new_key.strip()
-                st.success("API key successfully saved to `.env`!")
+                default_config.groq_api_key = new_groq_key.strip()
+                st.success("Groq API key saved to `.env`!")
                 st.rerun()
 
-    with col_test:
+    with col_groq_test:
         if st.button("🧪 Test Groq Connection"):
-            try:
-                from groq import Groq
-                c = Groq(api_key=new_key.strip() or current_key)
-                r = c.chat.completions.create(
-                    model="llama-3.3-70b-versatile",
-                    messages=[{"role": "user", "content": "Respond with 'Connected'"}],
-                    max_tokens=10,
-                )
-                st.success(f"Connection verified: {r.choices[0].message.content}")
-            except Exception as e:
-                st.error(f"Connection test failed: {e}")
-
-    st.divider()
-
-    # Cache Management
-    st.markdown("#### 🧹 Cache & Storage Maintenance")
-    cache_dir = Path(".cache")
-    cache_files = list(cache_dir.glob("*")) if cache_dir.exists() else []
-    temp_files = list(Path(".").glob("__audio_*")) + list(Path(".").glob("__dl_*"))
-    total_temp = len(cache_files) + len(temp_files)
-
-    st.write(f"Temporary audio/video downloads: **{total_temp} file(s)**")
-
-    if st.button("🗑️ Clear Temporary Download Cache"):
-        cleaned = 0
-        for f in cache_files + temp_files:
-            try:
-                if f.is_file():
-                    f.unlink()
-                    cleaned += 1
-            except Exception:
-                pass
-        st.success(f"Cleared {cleaned} cached file(s)!")
-        st.rerun()
-
+            key_to_test = new_groq_key.strip() or current_groq_key
+            if not key_to_test:
+                st.error("Please enter a Groq API Key first.")
+            else:
+                try:
+                    from groq import Groq
+                    c = Groq(api_key=key_to_test)
+                    r = c.chat.completions.create(
+                        model="llama-3.3-70b-versatile",
+                        messages=[{"role": "user", "content": "Respond with 'Connected'"}],
+                        max_tokens=10,
+                    )
+                    st.success(f"Connection verified: {r.choices[0].message.content}")
+                except Exception as e:
+                    st.error(f"Groq test failed: {e}")
