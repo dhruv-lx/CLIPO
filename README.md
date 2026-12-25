@@ -5,14 +5,14 @@
 
 <p align="center">
   <a href="https://github.com/dhruv-lx/video-clipper">
-    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=800&size=26&duration=2500&pause=800&color=8B5CF6&center=true&vCenter=true&multiline=false&width=720&height=50&lines=Turn+Long+Videos+Into+Viral+Shorts+In+Seconds;Powered+by+Groq+LLM+Intelligence+%2B+Whisper;Auto+9%3A16+Vertical+Reframing+%2B+Smart+Jump-Cuts;100%25+Open-Source+%7C+Modern+Glassmorphic+Web+Studio" alt="Typing SVG" />
+    <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=800&size=26&duration=2500&pause=800&color=8B5CF6&center=true&vCenter=true&multiline=false&width=720&height=50&lines=Turn+Long+Videos+Into+Viral+Shorts+In+Seconds;Powered+by+Gemini+LLM+Intelligence+%2B+Whisper;Auto+9%3A16+Vertical+Reframing+%2B+Smart+Jump-Cuts;100%25+Open-Source+%7C+Modern+Glassmorphic+Web+Studio" alt="Typing SVG" />
   </a>
 </p>
 
 [![CI Build](https://img.shields.io/github/actions/workflow/status/dhruv-lx/video-clipper/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%20BUILD)](https://github.com/dhruv-lx/video-clipper/actions)
 [![Python Version](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit UI](https://img.shields.io/badge/Streamlit-1.40+-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![Groq AI](https://img.shields.io/badge/Groq%20Cloud-Ultra--Fast%20LLM-F55036?style=for-the-badge&logo=groq&logoColor=white)](https://groq.com/)
+[![Gemini AI](https://img.shields.io/badge/Gemini%20AI-Generative--AI-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
 [![Whisper STT](https://img.shields.io/badge/OpenAI%20Whisper-Speech--to--Text-00A67E?style=for-the-badge&logo=openai&logoColor=white)](https://github.com/openai/whisper)
 [![FFmpeg](https://img.shields.io/badge/FFmpeg-GPU%20Accelerated-007808?style=for-the-badge&logo=ffmpeg&logoColor=white)](https://ffmpeg.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](https://opensource.org/licenses/MIT)
@@ -47,7 +47,7 @@ Editing long-form videos into short-form content manually takes hours of tedious
   1. 🎙️ Whisper Multi-Model Speech Recognition (Fast GPU/CPU STT)
                    │
                    ▼
-  2. 🧠 Groq LLM Hook Intelligence (Finds Viral Punchlines & Categorizes)
+  2. 🧠 Gemini LLM Hook Intelligence (Finds Viral Punchlines & Categorizes)
                    │
                    ▼
   3. 🔇 RMS Audio Silence Detection & Jump-Cutter (Kills Boring Pauses)
@@ -67,7 +67,7 @@ Editing long-form videos into short-form content manually takes hours of tedious
   <tr>
     <td width="50%">
       <h3>🧠 AI Hook Detection & Scoring</h3>
-      Scans the full audio transcript with <b>Groq LLMs</b> to identify standalone, high-impact moments. Assigns a <b>1-100 Virality Score</b> and categorizes clips into <i>Contrarian, Insight, Story, Tutorial, or Humor</i>.
+      Scans the full audio transcript with <b>Gemini AI</b> to identify standalone, high-impact moments. Assigns a <b>1-100 Virality Score</b> and categorizes clips into <i>Contrarian, Insight, Story, Tutorial, or Humor</i>.
     </td>
     <td width="50%">
       <h3>⚡ Automatic Silence Jump-Cuts</h3>
@@ -104,7 +104,7 @@ The built-in web studio is designed like a modern SaaS dashboard:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│ 🎬 CLIPO AI STUDIO             [🟢 Groq: Ready]  [🟢 Whisper: Ready]       │
+│ 🎬 CLIPO AI STUDIO             [🟢 Gemini: Ready]  [🟢 Whisper: Ready]       │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │  [🚀 Auto-Pilot Clipper]  [✂️ Precision Trimmer]  [📁 Library]  [📝 Subtitles] │
 ├─────────────────────────────────────────────────────────────────────────────┤
@@ -139,7 +139,7 @@ The built-in web studio is designed like a modern SaaS dashboard:
 | Feature | Manual Video Editing | Generic Online Cutters | 🎬 **Clipo AI** |
 | :--- | :---: | :---: | :---: |
 | **Workflow** | Scrubbing timeline (2+ hrs) | Manual cutting | **Autonomous 1-Click** |
-| **AI Hook Detection** | ❌ No | ❌ No | **✅ Groq LLaMA 3.3 / Qwen** |
+| **AI Hook Detection** | ❌ No | ❌ No | **✅ Gemini AI** |
 | **Silence Removal** | Manual razor tool | ⚠️ Clunky | **✅ Automatic RMS Jump-Cuts** |
 | **Aspect Framing** | Manual keyframing | Basic stretch | **✅ Dynamic 9:16 Re-Framing** |
 | **Animated Progress Bar** | Motion graphics work | ❌ No | **✅ Built-in Overlay** |
@@ -166,7 +166,7 @@ flowchart TD
 
     subgraph AI_HOOKS["3. AI HOOK & VIRALITY ANALYSIS"]
         G --> H["✂️ 5-Minute Context Chunking"]
-        H --> I["🧠 Groq Cloud LLM (Ultra-Fast)"]
+        H --> I["🧠 Gemini LLM (Google)"]
         I --> J["🎯 Ranked Hooks, Virality Scores & Titles"]
     end
 
@@ -198,7 +198,7 @@ flowchart TD
 ### 1. Prerequisites
 - **Python 3.10 to 3.13** installed
 - **FFmpeg** installed on your system
-- A free **[Groq API Key](https://console.groq.com/keys)**
+- A free **[Gemini API Key](https://aistudio.google.com/app/apikey)**
 
 ### 2. Installation
 
@@ -223,7 +223,7 @@ cp .env.example .env
 ```
 Inside `.env`:
 ```ini
-GROQ_API_KEY=your_groq_api_key_here
+GEMINI_API_KEY=your_gemini_api_key_here
 WHISPER_MODEL=base
 ```
 
@@ -280,7 +280,7 @@ video-clipper/
 │
 ├── clipo/                  # Core Python Package
 │   ├── __init__.py          # Package entry point
-│   ├── ai.py                # Groq LLM viral hook detection & scoring
+│   ├── ai.py                # Gemini LLM viral hook detection & scoring
 │   ├── audio.py             # Audio downloader & Whisper STT engine
 │   ├── config.py            # Settings & .env loader
 │   ├── pipeline.py          # Autonomous end-to-end pipeline runner

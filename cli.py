@@ -30,7 +30,7 @@ def cmd_auto(args):
     print_banner()
     source = args.source
     print(f"🎬 Starting Auto-Pilot Viral Clipper on: {source}")
-    print(f"⚙️ Config: Whisper={default_config.whisper_model}, Model={default_config.groq_model}, SilenceRemoval={default_config.remove_silence}")
+    print(f"⚙️ Config: Whisper={default_config.whisper_model}, Model={default_config.gemini_model}, SilenceRemoval={default_config.remove_silence}")
     
     result = clipo.run_pipeline(
         source=source,

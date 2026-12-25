@@ -1,10 +1,8 @@
 @echo off
-title Clipo AI - Autonomous Viral Shorts Studio
-echo ===================================================
-echo   🎬 Launching Clipo AI Studio Web Application
-echo ===================================================
+cd /d "%~dp0"
+echo [Clipo AI Studio v2.5] Starting Streamlit on port 2222...
 echo.
-
-python -m streamlit run app.py
+echo NOTE: If port 2222 is busy, close any existing Streamlit window first.
+echo.
+python -m streamlit run app.py --server.port 2222
 pause
-

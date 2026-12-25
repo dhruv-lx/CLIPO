@@ -64,3 +64,25 @@ def test_config_defaults():
     assert cfg.target_height == 1920
     assert cfg.min_clip_duration == 30
     assert cfg.max_clip_duration == 60
+
+
+def test_save_and_revoke_gemini_key(tmp_path, monkeypatch):
+    import clipo.config as cfg_mod
+
+    monkeypatch.setattr(cfg_mod, "ROOT_DIR", tmp_path)
+    cache_file = tmp_path / ".cache" / "models.json"
+    cache_file.parent.mkdir(parents=True, exist_ok=True)
+    cache_file.write_text('{"models": ["gemini-2.5-flash"]}', encoding="utf-8")
+    monkeypatch.setattr(cfg_mod, "MODEL_CACHE_FILE", cache_file)
+    monkeypatch.setattr(cfg_mod, "_env_values", {})
+
+    cfg = Config(output_dir=tmp_path / "output", cache_dir=tmp_path / ".cache")
+    cfg.save_gemini_key("test-key-123456")
+    assert cfg.has_valid_gemini_key
+    assert "GEMINI_API_KEY=test-key-123456" in (tmp_path / ".env").read_text(encoding="utf-8")
+
+    cfg.revoke_gemini_key()
+    assert not cfg.has_valid_gemini_key
+    assert cfg.gemini_api_key == ""
+    assert "GEMINI_API_KEY=\n" in (tmp_path / ".env").read_text(encoding="utf-8")
+    assert not cache_file.exists()
